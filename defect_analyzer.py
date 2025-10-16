@@ -42,6 +42,9 @@ def neighbor_counter(neighbors: Iterable[Site]) -> Dict[str, int]:
         counts[sym] = counts.get(sym, 0) + 1
     return counts
 
+def get_bond_lengths(neighbors: Iterable[Site], center: Site) -> List[float]:
+    """Get bond lengths from center to each neighbor."""
+    return [center.distance(n) for n in neighbors]
 
 # ------------------------------
 # Core analysis helpers
@@ -75,7 +78,7 @@ def analyze_defect_environment(
 
     Returns
     -------
-    dict with keys: 'point_group', 'num_neighbors', 'neighbors_elements'
+    dict with keys: 'point_group', 'num_neighbors', 'neighbors_elements', 'bond_lengths'
     """
     if center_site is None:
         coords = structure[center_index].coords
@@ -85,11 +88,13 @@ def analyze_defect_environment(
     molecule = Molecule.from_sites(neighbors)
     pga = PointGroupAnalyzer(molecule, **(pga_kwargs or {}))
     elem_count = neighbor_counter(neighbors)
+    bond_lengths = get_bond_lengths(neighbors, center_site)
 
     return {
         "point_group": pga.sch_symbol,
         "num_neighbors": len(neighbors),
         "neighbors_elements": elem_count,
+        "bond_lengths": bond_lengths,
     }
 
 def parse_vasprun(vasprun_path: str) -> Optional[Tuple[float, Structure]]:
@@ -119,7 +124,7 @@ def analyze_defect_run(
 
     Returns
     -------
-    dict with 'point_group', 'num_neighbors', 'neighbors_elements', 'energy'
+    dict with 'point_group', 'num_neighbors', 'neighbors_elements', 'bond_lengths', 'energy'
     or None if missing/unconverged.
     """
     vasprun_path = os.path.join(dir_path, "vasprun.xml")
